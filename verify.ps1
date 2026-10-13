@@ -7,7 +7,7 @@ $javaHome = 'C:\Program Files\Microsoft\jdk-21.0.12.8-hotspot'
 $javac = Join-Path $javaHome 'bin\javac.exe'
 $java = Join-Path $javaHome 'bin\java.exe'
 $addonJar = Join-Path $instanceDir 'mods\reliquified_twilight_forest-1.21.1-0.5.3.jar'
-$compatJar = Join-Path $projectDir 'build\libs\reliquified-twilight-forest-new-relics-fix-1.0.4.jar'
+$compatJar = Join-Path $projectDir 'build\libs\reliquified-twilight-forest-new-relics-fix-1.0.5.jar'
 $classesDir = Join-Path $projectDir 'build\classes'
 $testClassesDir = Join-Path $projectDir 'build\test-classes'
 $asmJar = Join-Path $installDir 'libraries\org\ow2\asm\asm\9.7.1\asm-9.7.1.jar'
@@ -20,6 +20,8 @@ $coreModsJar = Join-Path $installDir 'libraries\net\neoforged\coremods\7.0.3\cor
 $nashornJar = Join-Path $installDir 'libraries\org\openjdk\nashorn\nashorn-core\15.4\nashorn-core-15.4.jar'
 $log4jApiJar = Join-Path $installDir 'libraries\org\apache\logging\log4j\log4j-api\2.24.1\log4j-api-2.24.1.jar'
 $log4jCoreJar = Join-Path $installDir 'libraries\org\apache\logging\log4j\log4j-core\2.24.1\log4j-core-2.24.1.jar'
+$loggingJar = Join-Path $installDir 'libraries\com\mojang\logging\1.2.7\logging-1.2.7.jar'
+$slf4jJar = Join-Path $installDir 'libraries\org\slf4j\slf4j-api\2.0.9\slf4j-api-2.0.9.jar'
 $minecraftJar = Join-Path $installDir 'libraries\net\minecraft\client\1.21.1\client-1.21.1-official.jar'
 $mixinJar = Join-Path $installDir 'libraries\net\fabricmc\sponge-mixin\0.15.2+mixin.0.8.7\sponge-mixin-0.15.2+mixin.0.8.7.jar'
 $fmlLoaderJar = Join-Path $installDir 'libraries\net\neoforged\fancymodloader\loader\4.0.43\loader-4.0.43.jar'
@@ -43,7 +45,7 @@ if (Test-Path -LiteralPath $testClassesDir) {
 }
 New-Item -ItemType Directory -Force -Path $testClassesDir | Out-Null
 
-$classpath = @($classesDir, $asmJar, $asmTreeJar, $modLauncherJar, $coreModsJar) -join [IO.Path]::PathSeparator
+$classpath = @($classesDir, $asmJar, $asmTreeJar, $modLauncherJar, $coreModsJar, $fmlLoaderJar, $mergeToolApiJar) -join [IO.Path]::PathSeparator
 $testSource = Join-Path $projectDir 'src\test\java\dev\codex\rtfnrf\BytecodeCompatibilityVerifier.java'
 & $javac --release 21 -encoding UTF-8 -proc:none -classpath $classpath -d $testClassesDir $testSource
 if ($LASTEXITCODE -ne 0) { throw 'Verifier compilation failed.' }
@@ -51,6 +53,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Verifier compilation failed.' }
 $runtimeClasspath = @(
     $testClassesDir, $classesDir, $asmJar, $asmTreeJar, $asmCommonsJar, $asmUtilJar,
     $modLauncherJar, $secureJarHandlerJar, $coreModsJar, $nashornJar, $log4jApiJar, $log4jCoreJar,
+    $loggingJar, $slf4jJar,
     $minecraftJar, $mixinJar, $fmlLoaderJar, $eventBusJar, $mergeToolApiJar,
     $neoForgeJar, $dataFixerJar, $guavaJar, $relicsJar, $curiosJar
 ) -join [IO.Path]::PathSeparator

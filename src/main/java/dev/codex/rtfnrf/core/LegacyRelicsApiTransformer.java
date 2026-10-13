@@ -5,6 +5,7 @@ import cpw.mods.modlauncher.api.ITransformerVotingContext;
 import cpw.mods.modlauncher.api.TargetType;
 import cpw.mods.modlauncher.api.TransformerVoteResult;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FrameNode;
@@ -127,6 +129,15 @@ public final class LegacyRelicsApiTransformer implements ITransformer<ClassNode>
     private static void remapClass(ClassNode classNode) {
         classNode.superName = mapInternalName(classNode.superName);
         classNode.interfaces.replaceAll(LegacyRelicsApiTransformer::mapInternalName);
+        // RuntimeDistCleaner removes the rendering contract on dedicated servers.
+        String rendererInterface = "dev/codex/rtfnrf/legacy/client/LegacyRenderableCurio";
+        if (classNode.interfaces.contains(rendererInterface)) {
+            if (classNode.visibleAnnotations == null) classNode.visibleAnnotations = new ArrayList<>();
+            AnnotationNode clientInterface = new AnnotationNode("Lnet/neoforged/api/distmarker/OnlyIn;");
+            clientInterface.visitEnum("value", "Lnet/neoforged/api/distmarker/Dist;", "CLIENT");
+            clientInterface.visit("_interface", Type.getObjectType(rendererInterface));
+            classNode.visibleAnnotations.add(clientInterface);
+        }
         classNode.signature = mapSignature(classNode.signature);
         classNode.outerClass = mapInternalName(classNode.outerClass);
         classNode.outerMethodDesc = mapDescriptor(classNode.outerMethodDesc);

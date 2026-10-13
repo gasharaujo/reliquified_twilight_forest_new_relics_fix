@@ -38,7 +38,7 @@ foreach ($requiredFile in $requiredFiles) {
     }
 }
 
-$version = '1.0.4'
+$version = '1.0.5'
 $jarName = "reliquified-twilight-forest-new-relics-fix-$version.jar"
 $buildDir = Join-Path $projectDir 'build'
 $classesDir = Join-Path $buildDir 'classes'

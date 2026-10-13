@@ -98,6 +98,15 @@ function remapClass(classNode) {
 
     classNode.superName = mapped(classNode.superName);
     mapStringList(classNode.interfaces);
+    // Items load on both physical sides, but their renderer contract must not.
+    // RuntimeDistCleaner runs after coremods and removes this interface on servers.
+    var rendererInterface = 'dev/codex/rtfnrf/legacy/client/LegacyRenderableCurio';
+    if (classNode.interfaces.contains(rendererInterface)) {
+        var clientInterface = classNode.visitAnnotation('Lnet/neoforged/api/distmarker/OnlyIn;', true);
+        clientInterface.visitEnum('value', 'Lnet/neoforged/api/distmarker/Dist;', 'CLIENT');
+        clientInterface.visit('_interface', Type.getObjectType(rendererInterface));
+        clientInterface.visitEnd();
+    }
     classNode.signature = mapped(classNode.signature);
     classNode.outerClass = mapped(classNode.outerClass);
     classNode.outerMethodDesc = mapped(classNode.outerMethodDesc);

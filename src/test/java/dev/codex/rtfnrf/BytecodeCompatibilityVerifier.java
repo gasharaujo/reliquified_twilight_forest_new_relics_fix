@@ -18,6 +18,10 @@ import java.util.zip.ZipFile;
 import cpw.mods.modlauncher.api.ITransformer;
 import net.neoforged.coremod.CoreModScriptingEngine;
 import net.neoforged.coremod.ICoreModScriptSource;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.asm.RuntimeDistCleaner;
+import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.ConstantDynamic;
@@ -70,6 +74,7 @@ public final class BytecodeCompatibilityVerifier {
 
     private static int verifiedReferences;
     private static int redirectedBaseCalls;
+    private static int sidedRendererCount;
     private static final Set<String> LINKAGE_ERRORS = new LinkedHashSet<>();
     private static final Map<String, ClassNode> CLASS_CACHE = new HashMap<>();
 
@@ -109,6 +114,7 @@ public final class BytecodeCompatibilityVerifier {
                 }
                 assertNoBannedReferences(className, bytes);
                 verifyRelicsReferences(node);
+                verifyRendererSides(node);
             }
         }
 
@@ -125,10 +131,41 @@ public final class BytecodeCompatibilityVerifier {
         }
         verifyScopedRelicItemMixin();
         verifyCompatJar(compat);
+        if (sidedRendererCount == 0) throw new AssertionError("No renderer side checks ran");
+        System.out.printf("Verified %d renderer items with NeoForge RuntimeDistCleaner on CLIENT and DEDICATED_SERVER.%n", sidedRendererCount);
         System.out.printf(
             "Verified %d add-on classes; transformed %d affected classes; resolved %d Relics/bridge member references; redirected %d removed RelicItem super calls; no removed or unresolved Relics symbols remain.%n",
             classCount, transformedCount, verifiedReferences, redirectedBaseCalls
         );
+    }
+
+    private static void verifyRendererSides(ClassNode node) {
+        String renderer = "dev/codex/rtfnrf/legacy/client/LegacyRenderableCurio";
+        if (!node.interfaces.contains(renderer)) return;
+        for (Dist dist : Dist.values()) {
+            ClassWriter writer = new ClassWriter(0);
+            node.accept(writer);
+            ClassNode cleaned = new ClassNode();
+            new ClassReader(writer.toByteArray()).accept(cleaned, 0);
+            RuntimeDistCleaner cleaner = new RuntimeDistCleaner();
+            cleaner.setDistribution(dist);
+            cleaner.processClassWithFlags(ILaunchPluginService.Phase.AFTER, cleaned, Type.getObjectType(node.name), "test");
+            if (dist == Dist.CLIENT) {
+                if (!cleaned.interfaces.equals(node.interfaces) || cleaned.methods.size() != node.methods.size()) {
+                    throw new AssertionError("Client rendering changed for " + node.name);
+                }
+            } else {
+                if (cleaned.interfaces.contains(renderer)) {
+                    throw new AssertionError("Dedicated server loads renderer interface on " + node.name);
+                }
+                for (var method : cleaned.methods) {
+                    if (method.desc.contains("net/minecraft/client/") || method.desc.contains("com/mojang/blaze3d/")) {
+                        throw new AssertionError("Dedicated server reflects client method " + node.name + "." + method.name);
+                    }
+                }
+            }
+        }
+        sidedRendererCount++;
     }
 
     @SuppressWarnings("unchecked")

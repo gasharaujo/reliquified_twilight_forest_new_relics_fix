@@ -18,3 +18,14 @@ callback accepts only the client-side `END` stage, where it selects the target
 and sends `CastRideAlongAbilityPacket`. A client-only mixin now invokes the
 validated Relics activation path for that item and ability on release. Other
 items keep their existing activation path, including Goblin Nose's toggle.
+
+Version 1.0.5 fixes dedicated-server loading. The four relic items that
+implement the legacy renderer interface now mark that interface as client-only
+for NeoForge's runtime distribution cleaner. The server no longer reflects
+the renderer's `LayerDefinition` / `PoseStack` signatures while registering
+common event handlers. Client rendering and Ride Along activation remain intact.
+
+Install this compatibility mod on both the client and the dedicated server,
+alongside the original add-on and its dependencies. Replace the old fix JAR;
+do not install multiple versions together. See [verification notes](VERIFYING.md)
+for the tested versions and regression checks.
