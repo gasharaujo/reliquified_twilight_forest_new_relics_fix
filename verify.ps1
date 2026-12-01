@@ -7,7 +7,7 @@ $javaHome = 'C:\Program Files\Microsoft\jdk-21.0.12.8-hotspot'
 $javac = Join-Path $javaHome 'bin\javac.exe'
 $java = Join-Path $javaHome 'bin\java.exe'
 $addonJar = Join-Path $instanceDir 'mods\reliquified_twilight_forest-1.21.1-0.5.3.jar'
-$compatJar = Join-Path $projectDir 'build\libs\reliquified-twilight-forest-new-relics-fix-1.0.5.jar'
+$compatJar = Join-Path $projectDir 'build\libs\reliquified-twilight-forest-new-relics-fix-1.1.0.jar'
 $classesDir = Join-Path $projectDir 'build\classes'
 $testClassesDir = Join-Path $projectDir 'build\test-classes'
 $asmJar = Join-Path $installDir 'libraries\org\ow2\asm\asm\9.7.1\asm-9.7.1.jar'
@@ -30,8 +30,8 @@ $mergeToolApiJar = Join-Path $installDir 'libraries\net\neoforged\mergetool\2.0.
 $neoForgeJar = Join-Path $installDir 'libraries\net\neoforged\neoforge\21.1.248\neoforge-21.1.248-universal.jar'
 $dataFixerJar = Join-Path $installDir 'libraries\com\mojang\datafixerupper\8.0.16\datafixerupper-8.0.16.jar'
 $guavaJar = Join-Path $installDir 'libraries\com\google\guava\guava\33.3.1-jre\guava-33.3.1-jre.jar'
-$relicsJar = Join-Path $instanceDir 'mods\relics-1.21.1-0.12.8.jar'
-$curiosJar = Join-Path $instanceDir 'mods\curios-neoforge-9.5.1+1.21.1.jar'
+$relicsJar = Join-Path $instanceDir 'mods\relics-1.21.1-0.12.13.jar'
+$curiosJar = Join-Path $instanceDir 'mods\curios-neoforge-9.6.1-1.21.1.jar'
 
 & (Join-Path $projectDir 'build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Build failed before verification.' }
@@ -61,12 +61,16 @@ $runtimeClasspath = @(
 if ($LASTEXITCODE -ne 0) { throw 'Bytecode verification failed.' }
 
 $metadata = tar -xOf $compatJar META-INF/neoforge.mods.toml
-$ranges = $metadata | Select-String -Pattern '^versionRange=' | ForEach-Object { $_.Line }
-$closedUpperBounds = $ranges | Where-Object { $_ -notmatch ',\)"$' }
+$dependencyId = $null
+$nonMinecraftRanges = foreach ($line in $metadata) {
+    if ($line -match '^modId="([^"]+)"') { $dependencyId = $Matches[1] }
+    if ($line -match '^versionRange=' -and $dependencyId -ne 'minecraft') { $line }
+}
+$closedUpperBounds = $nonMinecraftRanges | Where-Object { $_ -notmatch ',\)"$' }
 if ($closedUpperBounds) {
     throw "Requisito com versão máxima encontrado: $($closedUpperBounds -join ', ')"
 }
-Write-Output "Requisitos verificados sem versão máxima: $($ranges.Count)"
+Write-Output "Dependências sem versão máxima verificadas: $($nonMinecraftRanges.Count)"
 
 $mixinConfig = (tar -xOf $compatJar reliquified_twilight_forest_new_relics_fix.mixins.json) | ConvertFrom-Json
 if ($mixinConfig.client -notcontains 'ClientAbilityActivationMixin' -or
