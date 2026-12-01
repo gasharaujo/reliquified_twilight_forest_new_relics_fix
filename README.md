@@ -1,5 +1,7 @@
 # Reliquified Twilight Forest new relics fix
 
+Version 1.1.0 adapts legacy ability levels and stat scaling to Relics 0.12.13.
+
 Compatibility mod for Minecraft 1.21.1 / NeoForge. It rewrites the Relics
 0.10 API references left in Reliquified Twilight Forest 0.5.3 and bridges the
 relic definitions and runtime calls to Relics 0.12.8.
